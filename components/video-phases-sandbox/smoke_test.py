@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 import requests
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Locator, Page, expect, sync_playwright
 
 GATEWAY = "http://127.0.0.1:8081"
 
@@ -211,6 +211,23 @@ def toggle_option(page, label, option):
     page.get_by_role("button", name="Playback", exact=True).click()
 
 
+def check_video_overlays(page: Page, phases: Locator) -> None:
+    shape = page.locator("rect[id^='cvat_canvas_shape_']")
+    overlay_settings = phases.get_by_role("button", name="Canvas annotations", exact=True)
+    expect(shape).to_be_visible()
+    overlay_settings.click()
+    objects_option = page.get_by_role("checkbox", name="Objects", exact=True)
+    objects_option.uncheck()
+    expect(shape).to_have_count(0)
+    tags_option = page.get_by_role("checkbox", name="Frame tags", exact=True)
+    tags_option.check()
+    frame_tag = page.locator(".cvat-canvas-frame-tags").get_by_text("reviewed", exact=True)
+    expect(frame_tag).to_be_visible()
+    tags_option.uncheck()
+    expect(frame_tag).to_have_count(0)
+    overlay_settings.click()
+
+
 def browser_test(api, base, username, password, task_id, job_id, output):
     annotation_url = f"{base}/api/jobs/{job_id}/annotations"
     job_url = f"{GATEWAY}/tasks/{task_id}/jobs/{job_id}"
@@ -231,18 +248,8 @@ def browser_test(api, base, username, password, task_id, job_id, output):
         shape = page.locator("rect[id^='cvat_canvas_shape_']")
         layer_stack = page.get_by_role("button", name="Open layer stack")
         overlay_settings = phases.get_by_role("button", name="Canvas annotations", exact=True)
-        expect(shape).to_be_visible()
         expect(layer_stack).to_have_count(0)
-        overlay_settings.click()
-        page.get_by_role("checkbox", name="Objects", exact=True).uncheck()
-        expect(shape).to_have_count(0)
-        tags_option = page.get_by_role("checkbox", name="Frame tags", exact=True)
-        tags_option.check()
-        frame_tag = page.locator(".cvat-canvas-frame-tags").get_by_text("reviewed", exact=True)
-        expect(frame_tag).to_be_visible()
-        tags_option.uncheck()
-        expect(frame_tag).to_have_count(0)
-        overlay_settings.click()
+        check_video_overlays(page, phases)
         page.locator(".cvat-workspace-selector").click()
         page.locator(".cvat-workspace-selector-dropdown .ant-select-item-option-content").filter(
             has_text=re.compile(r"^Standard$"),

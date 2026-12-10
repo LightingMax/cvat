@@ -35,7 +35,7 @@ jobs:
           ./minus build cvat_server cvat_ui
       - name: Start a fresh installation
         run: |
-          ./minus up -d --no-build --pull missing minus_gateway cvat_worker_import cvat_worker_chunks
+          ./minus up -d --no-build --pull missing
           curl --retry 90 --retry-all-errors --retry-delay 3 --max-time 8 -fsS http://localhost:8091/api/server/about
           ./minus exec -T cvat_server python manage.py migrate --check
       - name: Test both database upgrade paths on PostgreSQL
@@ -50,6 +50,16 @@ jobs:
           fi
           ffmpeg -v error -f lavfi -i color=blue:size=640x360:rate=30 -frames:v 180 -pix_fmt yuv420p "$RUNNER_TEMP/test.mp4"
           "$RUNNER_TEMP/minus-test/bin/python" components/cvat-minus/check_release.py --base http://localhost:8091 --video "$RUNNER_TEMP/test.mp4"
+      - name: Verify all Compose workers are running
+        shell: bash
+        run: |
+          missing_workers=$(comm -23 \
+            <(./minus config --services | awk '/^cvat_worker_/' | sort) \
+            <(./minus ps --status running --services | sort))
+          if [[ -n "$missing_workers" ]]; then
+            printf 'Workers not running:\n%s\n' "$missing_workers"
+            exit 1
+          fi
       - name: Publish the verified image pair
         if: github.repository == 'LightingMax/cvat' && github.ref == 'refs/heads/minus' && github.event_name != 'pull_request'
         env:
