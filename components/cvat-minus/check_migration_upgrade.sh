@@ -20,3 +20,11 @@ test "$(sql "SELECT to_regclass('engine_annotationmergesubmission') IS NULL")" =
 manage migrate engine 0111_relatedfile_calibration_matrices
 manage migrate engine 0112_merge_minus_calibration
 sql 'SELECT digest FROM engine_annotationmergesubmission LIMIT 0'
+# Upgrade an existing CVAT 2.84 growth schema and verify that the new fields roll back.
+manage migrate growth 0001_initial
+manage migrate growth 0002_whats_new_state
+sql 'SELECT last_seen_release_notes_version, last_seen_announcements_date FROM growth_usergrowthdata LIMIT 0'
+manage migrate growth 0001_initial
+test "$(sql "SELECT count(*) FROM information_schema.columns WHERE table_name = 'growth_usergrowthdata' AND column_name IN ('last_seen_release_notes_version', 'last_seen_announcements_date')")" = 0
+manage migrate --noinput
+manage migrate --check

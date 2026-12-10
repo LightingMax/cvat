@@ -10,9 +10,9 @@ CVAT 提供了标注工具、数据模型、权限系统和部署环境。
 
 CVAT Minus is an independent fork of CVAT Community maintained by LightingMax.
 It adds a video action timeline and recoverable annotation saves.
-The current base is **CVAT v2.84.0**, commit `a2faa79245d1`.
+The current base is **CVAT v2.85.0**, commit `644925687b85`.
 CVAT and its original contributors retain credit for the upstream software.
-[Upstream release](https://github.com/cvat-ai/cvat/releases/tag/v2.84.0) · [License](LICENSE)
+[Upstream release](https://github.com/cvat-ai/cvat/releases/tag/v2.85.0) · [License](LICENSE)
 
 ## 和上游相比，多了什么？
 
