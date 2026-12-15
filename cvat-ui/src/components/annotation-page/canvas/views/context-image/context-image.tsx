@@ -17,27 +17,30 @@ import Text from 'antd/lib/typography/Text';
 import { SettingOutlined } from '@ant-design/icons';
 
 import { shallowEqual } from 'utils/redux';
+import type { Size } from 'utils/geometry';
 import CVATTooltop from 'components/common/cvat-tooltip';
 import { CombinedState } from 'reducers';
 import ContextImageSelector from './context-image-selector';
 import useContextImageViewport from './hooks/use-context-image-viewport';
 
 export interface ContextImageOverlayProps {
-    imageSize: {
-        width: number;
-        height: number;
-    };
+    imageSize: Size;
     contextImageName: string;
     scale: number;
+    onObjectFocused?(): void;
 }
 
 interface Props {
     offset: number[];
     Overlay?: React.ComponentType<ContextImageOverlayProps>;
+    overlayProps?: Pick<ContextImageOverlayProps, 'onObjectFocused'>;
+    onClick?(): void;
 }
 
 function ContextImage(props: Props): JSX.Element {
-    const { offset, Overlay } = props;
+    const {
+        offset, Overlay, overlayProps, onClick,
+    } = props;
     const defaultFrameOffset = (offset[0] || 0);
     const defaultContextImageOffset = (offset[1] || 0);
 
@@ -111,8 +114,14 @@ function ContextImage(props: Props): JSX.Element {
     const contextImage = contextImageData[contextImageName];
 
     // feature hooks
-    const imageViewport = useContextImageViewport({
-        image: contextImage,
+    const {
+        viewport: imageViewport,
+        onPointerDown,
+        onPointerMove,
+        onClickCapture,
+        onDoubleClick,
+    } = useContextImageViewport({
+        imageSize: contextImage,
         viewportElement,
     });
 
@@ -144,7 +153,16 @@ function ContextImage(props: Props): JSX.Element {
             { fetching && <Spin size='small' /> }
             {
                 contextImageOffset < Object.keys(contextImageData).length &&
-                <div ref={setViewportElement} className='cvat-context-image-viewport'>
+                /* eslint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
+                <div
+                    ref={setViewportElement}
+                    className='cvat-context-image-viewport'
+                    onPointerDown={onPointerDown}
+                    onPointerMove={onPointerMove}
+                    onClickCapture={onClickCapture}
+                    onDoubleClick={onDoubleClick}
+                    onClick={onClick}
+                >
                     <div
                         className='cvat-context-image-image-plane'
                         style={{
@@ -157,6 +175,7 @@ function ContextImage(props: Props): JSX.Element {
                         <canvas ref={canvasRef} className='cvat-context-image-canvas' />
                         {imageViewport && Overlay && contextImage && contextImageName ? (
                             <Overlay
+                                {...overlayProps}
                                 imageSize={contextImage}
                                 contextImageName={contextImageName}
                                 scale={imageViewport.scale}
@@ -164,6 +183,7 @@ function ContextImage(props: Props): JSX.Element {
                         ) : null}
                     </div>
                 </div>
+                /* eslint-enable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
             }
             { showSelector && (
                 <ContextImageSelector

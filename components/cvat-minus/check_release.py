@@ -10,7 +10,7 @@ import requests
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "video-phases-sandbox"))
-from smoke_test import open_workflow, prepare_job, result, seek
+from smoke_test import check_video_overlays, open_workflow, prepare_job, result, seek
 
 
 def check(base, video):
@@ -28,6 +28,20 @@ def check(base, video):
                 page.wait_for_url(lambda u: "/auth/login" not in u)
                 page.goto(f"{base}/tasks/{task}/jobs/{job}")
                 phases = open_workflow(page)
+                check_video_overlays(page, phases)
+                canvas = page.locator(".cvat-canvas-grid-item").first
+                fullscreen = page.locator(".cvat-canvas-grid-fullscreen-item")
+                canvas.hover()
+                page.keyboard.press("Shift+V")
+                expect(fullscreen).to_have_count(1)
+                page.keyboard.press("Shift+V")
+                expect(fullscreen).to_have_count(0)
+                expect(phases).to_be_visible()
+                overlays = phases.get_by_role("button", name="Canvas annotations", exact=True)
+                overlays.click()
+                page.get_by_role("checkbox", name="Objects", exact=True).check()
+                expect(page.locator("rect[id^='cvat_canvas_shape_']")).to_be_visible()
+                overlays.click()
                 phases.get_by_role("button", name="Add action track", exact=True).click()
                 dialog = page.get_by_role("dialog", name="Add action track")
                 dialog.get_by_role("textbox", name="Name").fill("reviewed")
