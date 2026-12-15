@@ -38,7 +38,7 @@ jobs:
           ./minus up -d --no-build --pull missing
           curl --retry 90 --retry-all-errors --retry-delay 3 --max-time 8 -fsS http://localhost:8091/api/server/about
           ./minus exec -T cvat_server python manage.py migrate --check
-      - name: Test both database upgrade paths on PostgreSQL
+      - name: Test database upgrade and rollback on PostgreSQL
         run: bash components/cvat-minus/check_migration_upgrade.sh
       - name: Test video intervals and local drafts in Chrome
         run: |

@@ -6,7 +6,7 @@ import './styles.scss';
 import 'react-grid-layout/css/styles.css';
 
 import React, {
-    useCallback, useEffect, useRef, useState,
+    useCallback, useEffect, useImperativeHandle, useRef, useState,
 } from 'react';
 import { useSelector } from 'react-redux';
 import RGL, { WidthProvider } from 'react-grid-layout';
@@ -63,7 +63,9 @@ interface CanvasOverlays {
     showFrameTagOverlays?: boolean;
 }
 
-const ViewFabric = (itemLayout: ItemLayout, dimension: DimensionType, overlays: CanvasOverlays): JSX.Element => {
+const ViewFabric = (
+    itemLayout: ItemLayout, dimension: DimensionType, overlays: CanvasOverlays, onObjectFocused?: () => void,
+): JSX.Element => {
     const { viewType: type, offset } = itemLayout;
 
     let component = null;
@@ -76,7 +78,7 @@ const ViewFabric = (itemLayout: ItemLayout, dimension: DimensionType, overlays: 
             break;
         case ViewType.RELATED_IMAGE:
             component = dimension === DimensionType.DIMENSION_3D ?
-                <ContextImage3D offset={offset} /> : <ContextImage offset={offset} />;
+                <ContextImage3D offset={offset} onObjectFocused={onObjectFocused} /> : <ContextImage offset={offset} />;
             break;
         case ViewType.CANVAS_3D_FRONT:
             component = <FrontViewComponent />;
@@ -167,9 +169,19 @@ const fitLayout = (type: DimensionType, layoutConfig: ItemLayout[]): ItemLayout[
     return updatedLayout;
 };
 
+export interface CanvasLayoutHandle {
+    revealMainView(): void;
+}
+
+interface Props extends CanvasOverlays {
+    type?: DimensionType;
+    layoutRef?: React.Ref<CanvasLayoutHandle>;
+    fitContainer?: boolean;
+}
+
 function CanvasLayout({
-    type, fitContainer = false, showObjectOverlays, showFrameTagOverlays,
-}: CanvasOverlays & { type?: DimensionType; fitContainer?: boolean }): JSX.Element {
+    type, layoutRef, fitContainer = false, showObjectOverlays, showFrameTagOverlays,
+}: Props): JSX.Element {
     const {
         relatedFiles,
         canvasInstance,
@@ -259,9 +271,6 @@ function CanvasLayout({
         window.dispatchEvent(new Event('resize'));
     }, [layoutConfig]);
 
-    const children = layoutConfig.map((value: ItemLayout) => ViewFabric(value, type as DimensionType, {
-        showObjectOverlays, showFrameTagOverlays,
-    }));
     const layout = layoutConfig.map((value: ItemLayout) => ({
         x: value.x,
         y: value.y,
@@ -270,10 +279,25 @@ function CanvasLayout({
         i: typeof (value.viewIndex) !== 'undefined' ? `${value.viewType}_${value.viewIndex}` : `${value.viewType}`,
     }));
 
-    const setFullView = (key: string): void => {
+    const setFullView = useCallback((key: string): void => {
         setFullscreenKey(key);
         window.dispatchEvent(new Event('resize'));
-    };
+    }, []);
+    const restoreGridView = useCallback((): void => setFullView(''), [setFullView]);
+
+    useImperativeHandle(layoutRef, () => ({
+        revealMainView(): void {
+            const mainView = type === DimensionType.DIMENSION_3D ? ViewType.CANVAS_3D : ViewType.CANVAS;
+            if (fullscreenKey && fullscreenKey !== mainView) restoreGridView();
+        },
+    }), [type, fullscreenKey, restoreGridView]);
+
+    const children = layoutConfig.map((value, index) => ViewFabric(
+        value,
+        type as DimensionType,
+        { showObjectOverlays, showFrameTagOverlays },
+        fullscreenKey === layout[index].i ? restoreGridView : undefined,
+    ));
 
     const handlers = {
         TOGGLE_FULL_VIEW: (): boolean => {
@@ -419,7 +443,7 @@ function CanvasLayout({
                                     <CVATTooltip title={`Restore grid view ${normalizedKeyMap.TOGGLE_FULL_VIEW}`}>
                                         <FullscreenExitOutlined
                                             className='cvat-grid-item-fullscreen-handler'
-                                            onClick={() => setFullView('')}
+                                            onClick={restoreGridView}
                                         />
                                     </CVATTooltip>
                                 ) : (
