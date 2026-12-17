@@ -467,6 +467,15 @@ export default function ActionPhases(props: Props): JSX.Element {
         return true;
     }
 
+    function discardDraft(id: number): void {
+        updateDraft(id);
+        for (const [code, target] of heldActionKeys.current) {
+            if (target.id === id) heldActionKeys.current.delete(code);
+        }
+        // Release the shortcut after removing its draft so keyup cannot finish it.
+        if (heldShortcut.current?.label.id === id) finishHeldShortcut();
+    }
+
     function updateClip(phase: PhaseClip, range: Range, seekTo?: number): void {
         if (phase.locked || !valid(range)) return;
         const { id } = phase;
@@ -530,6 +539,14 @@ export default function ActionPhases(props: Props): JSX.Element {
                     event.preventDefault();
                     event.stopPropagation();
                 };
+
+                const activeID = activeTrackRef.current;
+                if (event.key === 'Escape' && plainOperator &&
+                    activeID !== null && draftMap.current.has(activeID)) {
+                    consume();
+                    if (!event.repeat) discardDraft(activeID);
+                    return;
+                }
 
                 if (isTrackNavigationTarget(event.target)) {
                     if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -662,14 +679,17 @@ export default function ActionPhases(props: Props): JSX.Element {
                     />
                 </CVATTooltip>
                 {live && (
-                    <CVATTooltip title='Discard recording'>
+                    <CVATTooltip title='Discard recording (Esc)'>
                         <Button
                             type='text'
                             size='small'
                             icon={<CloseOutlined />}
                             aria-label='Discard recording'
-                            onClick={() => updateDraft(label.id as number)}
-                        />
+                            aria-keyshortcuts='Escape'
+                            onClick={() => discardDraft(label.id as number)}
+                        >
+                            Cancel
+                        </Button>
                     </CVATTooltip>
                 )}
                 <div className='cvat-action-phase-coverage'>
