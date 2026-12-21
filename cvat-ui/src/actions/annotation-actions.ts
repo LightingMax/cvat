@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 
 import { AnyAction, Store } from 'redux';
+import Modal from 'antd/lib/modal';
 import { ThunkAction, ThunkDispatch } from 'utils/redux';
 import { isAbleToChangeFrame } from 'utils/annotation';
 import getHiddenZLayers from 'utils/get-hidden-z-layers';
@@ -16,13 +17,14 @@ import {
 import {
     getCore, MLModel, JobType, Job, QualityConflict,
     ObjectState, ObjectType, ShapeType, JobState, JobValidationLayout,
-    DimensionType, Source, AudioIntervalState, HistoryActions, SerializedData,
+    DimensionType, Source, AudioIntervalState, HistoryActions, SerializedData, LabelType,
 } from 'cvat-core-wrapper';
 import logger, { EventScope } from 'cvat-logger';
 import { getCVATStore } from 'cvat-store';
 import changeObjectOrientation from 'utils/change-object-orientation';
 import { sanitizeSelectedObjectIDs } from 'utils/multi-selection';
 import { saveAnnotationDraft, startAnnotationDraft } from 'utils/annotation-drafts';
+import { clipConflicts, mergeClips } from 'components/annotation-page/tag-annotation-workspace/phase-clips';
 
 import {
     ActiveControl,
@@ -1521,6 +1523,27 @@ export function getJobAsync({
     };
 }
 
+async function singleActionConflicts(job: Job): Promise<ReturnType<typeof clipConflicts>> {
+    if (job.allowActionOverlaps || job.dimension !== DimensionType.DIMENSION_2D ||
+        !job.labels.some((label) => label.type === LabelType.INTERVAL)) return [];
+    const intervals = await job.annotations.intervals([]);
+    return clipConflicts(mergeClips(intervals, job.stopFrame + 1));
+}
+
+function confirmSaveWithActionConflicts(count: number, firstFrame: number): Promise<boolean> {
+    return new Promise((resolve) => {
+        Modal.confirm({
+            title: 'Save with unresolved action overlaps?',
+            content: `${count} hatched conflict range(s) remain, starting at frame ${firstFrame}. ` +
+                'You can save your progress and resolve them later. Clear them before marking this job Completed.',
+            okText: 'Save anyway',
+            cancelText: 'Keep editing',
+            onOk: () => resolve(true),
+            onCancel: () => resolve(false),
+        });
+    });
+}
+
 export function saveAnnotationsAsync(): ThunkAction<Promise<boolean>> {
     return async (dispatch: ThunkDispatch, getState): Promise<boolean> => {
         if (getState().annotation.annotations.saving.uploading) return false;
@@ -1532,6 +1555,11 @@ export function saveAnnotationsAsync(): ThunkAction<Promise<boolean>> {
         });
 
         try {
+            const conflicts = await singleActionConflicts(jobInstance);
+            if (conflicts.length && !await confirmSaveWithActionConflicts(conflicts.length, conflicts[0].start)) {
+                dispatch({ type: AnnotationActionTypes.SAVE_ANNOTATIONS_CANCELLED, payload: {} });
+                return false;
+            }
             const saveJobEvent = await jobInstance.logger.log(EventScope.saveJob, {}, true);
 
             const persisted = await saveAnnotationDraft(jobInstance, (reviewing) => {
@@ -1575,6 +1603,14 @@ export function finishCurrentJobAsync(onSuccess: () => void): ThunkAction {
         const beforeCallbacks = state.plugins.callbacks.annotationPage.header.menu.beforeJobFinish;
         const { jobInstance } = receiveAnnotationsParameters();
 
+        const conflicts = await singleActionConflicts(jobInstance);
+        if (conflicts.length) {
+            Modal.warning({
+                title: 'Resolve action overlaps before completing this job',
+                content: `Review the hatched ranges in Video Understanding, starting at frame ${conflicts[0].start}.`,
+            });
+            return;
+        }
         if (!await dispatch(saveAnnotationsAsync())) return;
 
         for await (const callback of beforeCallbacks) {

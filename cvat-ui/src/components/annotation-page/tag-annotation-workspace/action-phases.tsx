@@ -27,7 +27,7 @@ import {
 } from 'actions/annotation-actions';
 import { shortcutsActions } from 'actions/shortcuts-actions';
 import {
-    AudioIntervalState, getCore, Job, Label, LabelType, Source,
+    AudioIntervalState, getCore, Job, Label, LabelType, SerializedInterval, Source,
 } from 'cvat-core-wrapper';
 import { getCVATStore } from 'cvat-store';
 import { CombinedState, Workspace } from 'reducers';
@@ -37,7 +37,8 @@ import ActionTrackDialog from './action-track-dialog';
 import { ACTION_KEYS, actionShortcutID, getShortcutCombination } from './phase-shortcuts';
 import PhaseTimeline, { Edge, Hover } from './phase-timeline';
 import {
-    draftEnd, DraftRange, mergeClips, PhaseClip, Range,
+    ClipConflict, clipConflicts, ClipEdit, draftEnd, DraftRange, mergeClips, PhaseClip,
+    planSingleActionEdit, planSingleActionRecording, Range, subtractRange,
 } from './phase-clips';
 
 type RecordingMode = 'toggle' | 'hold';
@@ -73,7 +74,7 @@ function isTyping(event: KeyboardEvent): boolean {
 }
 
 function isTrackNavigationTarget(target: EventTarget | null): boolean {
-    return target instanceof Element && (
+    return target instanceof Element && !target.closest('.cvat-action-phase-conflict') && (
         target === document.body || !!target.closest(
             '.cvat-action-phase-track-label, .cvat-action-phase-timeline, .cvat-action-phase-seek, ' +
             '.cvat-tag-video-content .cvat-canvas-grid-root',
@@ -103,6 +104,7 @@ export default function ActionPhases(props: Props): JSX.Element {
     const panel = useRef<HTMLElement>(null);
     const hovered = useRef<Hover | null>(null);
     const pending = useRef(Promise.resolve());
+    const frameSeek = useRef(Promise.resolve());
     const pendingRanges = useRef(new Map<number, Range>());
     const draftMap = useRef(new Map<number, Draft>());
     const heldShortcut = useRef<{ label: Label; startedPlayback: boolean; code: string } | null>(null);
@@ -119,7 +121,9 @@ export default function ActionPhases(props: Props): JSX.Element {
         }
     });
     const [showHidden, setShowHidden] = useState(false);
+    const singleAction = !job.allowActionOverlaps;
     const [selectedID, setSelectedID] = useState<number | null>(null);
+    const [conflictSelection, selectConflict] = useState<Range | null>(null);
     const [edge, setEdge] = useState<Edge>('end');
     const [editing, setEditing] = useState(false);
     const [error, setError] = useState('');
@@ -131,6 +135,10 @@ export default function ActionPhases(props: Props): JSX.Element {
     const label = labels.find(({ id }) => id === activeTrack);
     const phases = mergeClips(intervals, job.stopFrame + 1);
     const selected = phases.find(({ id }) => id === selectedID);
+    const overlappingRanges = singleAction ? clipConflicts(phases) : [];
+    const activeConflict = conflictSelection ? overlappingRanges.find(({ start, stop }) => (
+        start <= conflictSelection.start && conflictSelection.start < stop
+    )) : undefined;
     const live = label ? drafts.get(label.id as number) : undefined;
     const hiddenCount = labels.filter(({ id }) => hidden.has(id as number)).length;
     const visibleLabels = labels.filter(({ id }) => (
@@ -192,7 +200,7 @@ export default function ActionPhases(props: Props): JSX.Element {
 
     function seek(position: number): void {
         dispatch(switchPlay(false));
-        dispatch(changeFrameAsync(position));
+        frameSeek.current = dispatch(changeFrameAsync(position));
     }
 
     function togglePlayback(): void {
@@ -204,6 +212,7 @@ export default function ActionPhases(props: Props): JSX.Element {
         activeTrackRef.current = id;
         setActiveTrack(id);
         setSelectedID(null);
+        selectConflict(null);
         setEditing(false);
         setError('');
     }
@@ -230,14 +239,27 @@ export default function ActionPhases(props: Props): JSX.Element {
         localStorage.setItem(`cvat-hidden-action-tracks-${job.id}`, JSON.stringify([...nextHidden]));
     }
 
-    function select(phase: PhaseClip): void {
+    function select(phase: PhaseClip, boundary: Edge = 'start'): void {
         const hover = hovered.current;
         activate(phase.label.id as number);
         setSelectedID(phase.id);
         setEdge(hover?.id === phase.id ? hover.edge : 'end');
         setEditing(false);
         setError('');
-        seek(phase.start);
+        if (boundary === 'start') {
+            seek(phase.start);
+            return;
+        }
+
+        // Finish any seek triggered by the first click before jumping to the other edge.
+        const previous = frameSeek.current;
+        previous.then(() => {
+            const { annotation } = getCVATStore().getState();
+            if (frameSeek.current === previous && annotation.job.instance === job &&
+                annotation.workspace === Workspace.ACTION_PHASES) {
+                seek(phase.stop - 1);
+            }
+        });
     }
 
     function valid(range: Range): boolean {
@@ -275,8 +297,53 @@ export default function ActionPhases(props: Props): JSX.Element {
         updateDraft(target.id as number, { start, source });
     }
 
+    async function cutIntervals(members: AudioIntervalState[], range: Range): Promise<{
+        added: SerializedInterval[]; removed: SerializedInterval[];
+    }> {
+        const affected = members.filter(({ start, stop }) => (
+            start < range.stop && range.start < (stop ?? stopFrame + 1)
+        ));
+        if (affected.some(({ lock }) => lock)) throw new Error('Unlock the action before removing any of its frames.');
+        const removed = await Promise.all(affected.map((member) => member.export()));
+        const added = removed.flatMap(({
+            id: _id, clientID: _clientID, start, stop, ...metadata
+        }) => subtractRange({ start, stop: stop ?? stopFrame + 1 }, range).map((remaining) => ({
+            ...metadata,
+            start: remaining.start,
+            stop: stop === null && remaining.stop === stopFrame + 1 ? null : remaining.stop,
+        })));
+        return { added, removed };
+    }
+
+    function openConflict(conflict: ClipConflict): void {
+        selectConflict(conflict);
+        if (frame < conflict.start || frame >= conflict.stop) seek(conflict.start);
+    }
+
+    function removeConflict(conflict: ClipConflict, phase: PhaseClip): void {
+        change(async () => {
+            const current = mergeClips(await job.annotations.intervals([]), stopFrame + 1);
+            const updated = clipConflicts(current).find(({ start, stop, clipIDs }) => (
+                start === conflict.start && stop === conflict.stop && clipIDs.includes(phase.id)
+            ));
+            const target = current.find(({ id }) => id === phase.id);
+            if (!updated || !target) throw new Error('The conflict changed. Select its updated range.');
+            const { added, removed } = await cutIntervals(target.members, updated);
+            await job.annotations.commit({ intervals: added }, { intervals: removed }, null);
+            if (selectedID === phase.id) setSelectedID(null);
+        });
+    }
+
     async function storeClip(target: Label, range: Range, replaced: AudioIntervalState[] = []): Promise<number> {
         const current = await job.annotations.intervals([]);
+        let recordingCuts = { added: [] as SerializedInterval[], removed: [] as SerializedInterval[] };
+        if (singleAction && !replaced.length) {
+            const clips = mergeClips(current, stopFrame + 1);
+            const cuts = planSingleActionRecording(clips, target.id as number, range);
+            if (!cuts) throw new Error('The recording overlaps a locked action. Unlock it or change the recording range.');
+            const affected = clips.filter(({ id }) => cuts.has(id)).flatMap(({ members }) => members);
+            recordingCuts = await cutIntervals(affected, range);
+        }
         const replacedIDs = new Set(replaced.map(({ clientID }) => clientID));
         const previous = current.filter(({ clientID }) => replacedIDs.has(clientID));
         if (replaced.length && !previous.length) throw new Error('Select the updated clip before editing it again.');
@@ -287,6 +354,9 @@ export default function ActionPhases(props: Props): JSX.Element {
 
         if (!previous.length && related.length === 1 && related[0].members.length === 1 &&
             related[0].start <= range.start && related[0].stop >= range.stop) {
+            await job.annotations.commit(
+                { intervals: recordingCuts.added }, { intervals: recordingCuts.removed }, null,
+            );
             return related[0].id;
         }
 
@@ -294,28 +364,29 @@ export default function ActionPhases(props: Props): JSX.Element {
         if (absorbed.some((item) => item.lock)) throw new Error('The new range overlaps a locked clip.');
         const start = Math.min(range.start, ...related.map((clip) => clip.start));
         const stop = Math.max(range.stop, ...related.map((clip) => clip.stop));
-        if (absorbed.length === 1) {
+        if (!recordingCuts.removed.length && absorbed.length === 1) {
             const [state] = absorbed;
             state.start = start;
             state.stop = stop;
             await state.save();
             return state.clientID as number;
         }
-        if (!absorbed.length) {
-            const [id] = await job.annotations.put([
-                AudioIntervalState.create({
-                    label: target, start, stop, source: Source.MANUAL,
-                }),
-            ]);
+        if (!recordingCuts.removed.length && !absorbed.length) {
+            const [id] = await job.annotations.put([AudioIntervalState.create({
+                label: target, start, stop, source: Source.MANUAL,
+            })]);
             return id;
         }
         const removed = await Promise.all(absorbed.map((item) => item.export()));
-        const { attributes, group, score } = removed[0];
+        const { attributes = [], group = 0, score } = removed[0] ?? {};
         await job.annotations.commit({
-            intervals: [{
-                label_id: target.id as number, start, stop, source: Source.MANUAL, attributes, group, score,
-            }],
-        }, { intervals: removed }, null);
+            intervals: [
+                ...recordingCuts.added,
+                {
+                    label_id: target.id as number, start, stop, source: Source.MANUAL, attributes, group, score,
+                },
+            ],
+        }, { intervals: [...removed, ...recordingCuts.removed] }, null);
         const merged = (await job.annotations.intervals([])).find((item) => (
             item.label.id === target.id && item.start === start && item.stop === stop
         ));
@@ -467,9 +538,60 @@ export default function ActionPhases(props: Props): JSX.Element {
         return true;
     }
 
-    function updateClip(phase: PhaseClip, range: Range, seekTo?: number): void {
+    function discardDraft(id: number): void {
+        updateDraft(id);
+        for (const [code, target] of heldActionKeys.current) {
+            if (target.id === id) heldActionKeys.current.delete(code);
+        }
+        // Release the shortcut after removing its draft so keyup cannot finish it.
+        if (heldShortcut.current?.label.id === id) finishHeldShortcut();
+    }
+
+    async function saveSingleActionEdit(
+        id: number,
+        range: Range,
+        editMode: ClipEdit,
+        keepPlayhead: boolean,
+    ): Promise<void> {
+        const clips = mergeClips(await job.annotations.intervals([]), stopFrame + 1);
+        const phase = clips.find((clip) => clip.id === id);
+        if (!phase || phase.locked) throw new Error('Select an unlocked action before editing its range.');
+
+        const changes = planSingleActionEdit(clips, phase, range, editMode, { start: startFrame, stop: stopFrame + 1 });
+        const states = clips.flatMap((clip) => {
+            const nextRange = changes.get(clip.id);
+            if (!nextRange) return [];
+            const isMove = nextRange.stop - nextRange.start === clip.stop - clip.start;
+            const shift = isMove ? nextRange.start - clip.start : 0;
+            return clip.members.map((member) => {
+                const state = member;
+                const oldStop = state.stop ?? stopFrame + 1;
+                const start = state.start === clip.start ? nextRange.start :
+                    Math.max(nextRange.start, Math.min(nextRange.stop - 1, state.start + shift));
+                const stop = oldStop === clip.stop ? nextRange.stop :
+                    Math.max(start + 1, Math.min(nextRange.stop, oldStop + shift));
+                state.start = start;
+                state.stop = state.stop === null && stop === stopFrame + 1 ? null : stop;
+                return state;
+            });
+        });
+        await job.annotations.saveStates(states);
+        const edited = changes.get(id);
+        if (!keepPlayhead && edited && getCVATStore().getState().annotation.job.instance === job) {
+            seek(editMode === 'end' ? edited.stop - 1 : edited.start);
+        }
+    }
+
+    function updateClip(
+        phase: PhaseClip,
+        range: Range,
+        seekTo?: number,
+        editMode: ClipEdit = 'range',
+        keepPlayhead = false,
+    ): void {
         if (phase.locked || !valid(range)) return;
         const { id } = phase;
+        selectConflict(null);
         activeTrackRef.current = phase.label.id as number;
         setActiveTrack(activeTrackRef.current);
         setSelectedID(id);
@@ -477,13 +599,29 @@ export default function ActionPhases(props: Props): JSX.Element {
         pendingRanges.current.set(id, range);
         change(async () => {
             try {
+                if (singleAction) {
+                    await saveSingleActionEdit(id, range, editMode, keepPlayhead);
+                    return;
+                }
                 const savedID = await storeClip(phase.label, range, phase.members);
                 if (activeTrackRef.current === phase.label.id) setSelectedID(savedID);
             } finally {
                 if (pendingRanges.current.get(id) === range) pendingRanges.current.delete(id);
             }
         });
-        if (seekTo !== undefined) seek(seekTo);
+        if (!keepPlayhead && !singleAction && seekTo !== undefined) seek(seekTo);
+    }
+
+    function extendToPlayhead(phase: PhaseClip): void {
+        const { playing: isPlaying, frame: { number: position } } = getCVATStore().getState().annotation.player;
+        if (isPlaying || phase.locked) return;
+
+        const { start, stop } = pendingRanges.current.get(phase.id) ?? phase;
+        if (position < start) {
+            updateClip(phase, { start: position, stop }, undefined, 'start', true);
+        } else if (position >= stop) {
+            updateClip(phase, { start, stop: position + 1 }, undefined, 'end', true);
+        }
     }
 
     function nudge(delta: number): boolean {
@@ -499,7 +637,7 @@ export default function ActionPhases(props: Props): JSX.Element {
             { start, stop: Math.min(stopFrame + 1, Math.max(start + 1, end + delta)) };
         setEdge(side);
         if (range.start !== start || range.stop !== end) {
-            updateClip(phase, range, side === 'start' ? range.start : range.stop - 1);
+            updateClip(phase, range, side === 'start' ? range.start : range.stop - 1, side);
         }
         return true;
     }
@@ -530,6 +668,14 @@ export default function ActionPhases(props: Props): JSX.Element {
                     event.preventDefault();
                     event.stopPropagation();
                 };
+
+                const activeID = activeTrackRef.current;
+                if (event.key === 'Escape' && plainOperator &&
+                    activeID !== null && draftMap.current.has(activeID)) {
+                    consume();
+                    if (!event.repeat) discardDraft(activeID);
+                    return;
+                }
 
                 if (isTrackNavigationTarget(event.target)) {
                     if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -626,7 +772,6 @@ export default function ActionPhases(props: Props): JSX.Element {
     );
     const { VIDEO_ACTION_TOGGLE: toggleKey, VIDEO_ACTION_HOLD: holdKey } = normalizedKeyMap;
     const dialogShortcut = trackDialog?.slot == null ? undefined : actionShortcutID(trackDialog.slot);
-
     const { colors } = getCore().enums;
 
     return (
@@ -662,14 +807,17 @@ export default function ActionPhases(props: Props): JSX.Element {
                     />
                 </CVATTooltip>
                 {live && (
-                    <CVATTooltip title='Discard recording'>
+                    <CVATTooltip title='Discard recording (Esc)'>
                         <Button
                             type='text'
                             size='small'
                             icon={<CloseOutlined />}
                             aria-label='Discard recording'
-                            onClick={() => updateDraft(label.id as number)}
-                        />
+                            aria-keyshortcuts='Escape'
+                            onClick={() => discardDraft(label.id as number)}
+                        >
+                            Cancel
+                        </Button>
                     </CVATTooltip>
                 )}
                 <div className='cvat-action-phase-coverage'>
@@ -737,10 +885,29 @@ export default function ActionPhases(props: Props): JSX.Element {
                     />
                 </Popover>
             </div>
+            {!!overlappingRanges.length && (
+                <div className='cvat-action-phase-conflict-notice'>
+                    <Text type='warning' role='status'>
+                        {`${overlappingRanges.length} overlapping ${overlappingRanges.length === 1 ? 'range' : 'ranges'}. ` +
+                            'You can save your work. Resolve the hatched ranges before completing the job.'}
+                    </Text>
+                    <Button
+                        size='small'
+                        onClick={() => openConflict(
+                            overlappingRanges.find(({ start }) => start > frame) ?? overlappingRanges[0],
+                        )}
+                    >
+                        Next conflict
+                    </Button>
+                </div>
+            )}
             <PhaseTimeline
                 labels={visibleLabels}
                 actionName={actionName}
                 phases={phases}
+                conflicts={overlappingRanges}
+                activeConflict={activeConflict}
+                onSelectConflict={openConflict}
                 drafts={drafts}
                 slots={slots}
                 bindings={bindings}
@@ -767,7 +934,11 @@ export default function ActionPhases(props: Props): JSX.Element {
                     seek(position);
                 }}
                 onSelect={select}
+                onExtendToPlayhead={extendToPlayhead}
                 onChange={updateClip}
+                previewEdit={singleAction ? (phase, range, editMode) => planSingleActionEdit(
+                    phases, phase, range, editMode, { start: startFrame, stop: stopFrame + 1 },
+                ) : undefined}
                 onHover={(target) => { hovered.current = target; }}
                 onSeek={seek}
             />
@@ -775,6 +946,23 @@ export default function ActionPhases(props: Props): JSX.Element {
                 <Text type='secondary'>{`Frame ${frame}`}</Text>
                 {active.size > 0 && <Text>{Array.from(active).join(', ')}</Text>}
                 {error && <Text type='danger' role='alert'>{error}</Text>}
+                {activeConflict && (
+                    <div className='cvat-action-phase-conflict-controls'>
+                        <Text strong>{`Conflict · Frames ${activeConflict.start}–${activeConflict.stop - 1}`}</Text>
+                        {phases.filter(({ id }) => activeConflict.clipIDs.includes(id)).map((phase) => (
+                            <Button
+                                key={phase.id}
+                                size='small'
+                                danger
+                                disabled={phase.locked}
+                                icon={<DeleteOutlined />}
+                                onClick={() => removeConflict(activeConflict, phase)}
+                            >
+                                {`Remove ${actionName(phase.label)} from this range`}
+                            </Button>
+                        ))}
+                    </div>
+                )}
                 {selected && editing && (
                     <form onSubmit={(event) => {
                         event.preventDefault();

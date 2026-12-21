@@ -1215,6 +1215,9 @@ class JobReadSerializer(serializers.ModelSerializer):
     task_id = serializers.ReadOnlyField(source="get_task_id")
     task_name = serializers.SerializerMethodField()
     project_id = serializers.ReadOnlyField(source="get_project_id", allow_null=True)
+    allow_action_overlaps = serializers.BooleanField(
+        source="segment.task.effective_allow_action_overlaps", read_only=True
+    )
     project_name = serializers.SerializerMethodField()
     guide_id = serializers.ReadOnlyField(source="get_guide_id", allow_null=True)
     start_frame = serializers.ReadOnlyField(source="segment.start_frame")
@@ -1261,6 +1264,7 @@ class JobReadSerializer(serializers.ModelSerializer):
             "task_id",
             "task_name",
             "project_id",
+            "allow_action_overlaps",
             "project_name",
             "assignee",
             "guide_id",
@@ -1356,7 +1360,22 @@ class JobWriteSerializer(serializers.ModelSerializer):
         serializer = JobReadSerializer(instance, context=self.context)
         return serializer.data
 
+    @transaction.atomic
     def update(self, instance: models.Job, validated_data: dict[str, Any]):
+        if validated_data.get("state") == models.StateChoice.COMPLETED:
+            # Annotation writes take the same job lock. Inspect committed intervals
+            # before changing the state, while still allowing incomplete annotation saves.
+            instance.refresh_from_db(from_queryset=models.Job.objects.select_for_update())
+            if (frame := instance.first_action_overlap_frame()) is not None:
+                raise serializers.ValidationError(
+                    {
+                        "state": [
+                            f"Resolve the overlapping actions at frame {frame} in Video Understanding "
+                            "before completing this job."
+                        ],
+                    }
+                )
+
         stage = validated_data.get("stage", instance.stage)
         state = validated_data.get(
             "state", models.StateChoice.NEW if stage != instance.stage else instance.state
@@ -3184,6 +3203,9 @@ class TaskReadSerializer(serializers.ModelSerializer):
     owner = BasicUserSerializer(required=False, allow_null=True)
     assignee = BasicUserSerializer(allow_null=True, required=False)
     project_id = serializers.IntegerField(required=False, allow_null=True)
+    allow_action_overlaps = serializers.BooleanField(
+        source="effective_allow_action_overlaps", read_only=True
+    )
     project_name = serializers.SerializerMethodField()
     guide_id = serializers.IntegerField(
         source="annotation_guide.id", required=False, allow_null=True
@@ -3219,6 +3241,7 @@ class TaskReadSerializer(serializers.ModelSerializer):
             "owner",
             "assignee",
             "bug_tracker",
+            "allow_action_overlaps",
             "created_date",
             "updated_date",
             "overlap",
@@ -3321,6 +3344,7 @@ class TaskWriteSerializer(WriteOnceMixin, serializers.ModelSerializer, OrgTransf
             "owner_id",
             "assignee_id",
             "bug_tracker",
+            "allow_action_overlaps",
             "overlap",
             "segment_size",
             "labels",
@@ -3424,7 +3448,14 @@ class TaskWriteSerializer(WriteOnceMixin, serializers.ModelSerializer, OrgTransf
         validated_data: dict[str, Any],
         update_fields: list[str],
     ):
-        for field_name in ("name", "bug_tracker", "subset", "owner_id", "assignee_id"):
+        for field_name in (
+            "name",
+            "bug_tracker",
+            "subset",
+            "owner_id",
+            "assignee_id",
+            "allow_action_overlaps",
+        ):
             if field_name in validated_data and (
                 field_value := validated_data[field_name]
             ) != getattr(instance, field_name):
@@ -3584,6 +3615,12 @@ class TaskWriteSerializer(WriteOnceMixin, serializers.ModelSerializer, OrgTransf
         super()._validate_org_transferring(attrs)
 
     def validate(self, attrs):
+        project_id = attrs.get("project_id") or getattr(self.instance, "project_id", None)
+        if "allow_action_overlaps" in attrs and project_id is not None:
+            raise serializers.ValidationError(
+                {"allow_action_overlaps": "Configure action overlaps on the project."}
+            )
+
         # NOTE @sosov consensus_replica -> replica backward compatibility: the deprecated field
         # replaces initial_replicas, so the two cannot be used together
         if "initial_replicas" in attrs and "consensus_replicas" in attrs:
@@ -3686,6 +3723,7 @@ class ProjectReadSerializer(serializers.ModelSerializer):
             "assignee",
             "guide_id",
             "bug_tracker",
+            "allow_action_overlaps",
             "task_subsets",
             "created_date",
             "updated_date",
@@ -3734,6 +3772,7 @@ class ProjectWriteSerializer(serializers.ModelSerializer, OrgTransferableMixin):
             "owner_id",
             "assignee_id",
             "bug_tracker",
+            "allow_action_overlaps",
             "target_storage",
             "source_storage",
             "organization_id",
@@ -3793,7 +3832,13 @@ class ProjectWriteSerializer(serializers.ModelSerializer, OrgTransferableMixin):
         validated_data: dict[str, Any],
         update_fields: list[str],
     ):
-        for field_name in ("name", "bug_tracker", "owner_id", "assignee_id"):
+        for field_name in (
+            "name",
+            "bug_tracker",
+            "owner_id",
+            "assignee_id",
+            "allow_action_overlaps",
+        ):
             if field_name in validated_data and (
                 field_value := validated_data[field_name]
             ) != getattr(instance, field_name):

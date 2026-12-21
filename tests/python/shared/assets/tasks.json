@@ -4,6 +4,7 @@
   "previous": null,
   "results": [
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -52,6 +53,7 @@
       "validation_mode": "gt"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -109,6 +111,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -166,6 +169,7 @@
       "validation_mode": "gt"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -215,6 +219,7 @@
       "validation_mode": "gt_pool"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -264,6 +269,7 @@
       "validation_mode": "gt"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -321,6 +327,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -378,6 +385,7 @@
       "validation_mode": "gt_pool"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -427,6 +435,7 @@
       "validation_mode": "gt_pool"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -484,6 +493,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 5,
@@ -547,6 +557,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 10,
@@ -610,6 +621,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -667,6 +679,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -724,6 +737,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -773,6 +787,7 @@
       "validation_mode": "gt"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -822,6 +837,7 @@
       "validation_mode": "gt"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -879,6 +895,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -936,6 +953,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -993,6 +1011,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1050,6 +1069,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 3,
@@ -1105,6 +1125,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1162,6 +1183,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "https://bugtracker.localhost/task/12345",
@@ -1219,6 +1241,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 4,
@@ -1274,6 +1297,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1317,6 +1341,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 19,
@@ -1380,6 +1405,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Admin",
         "id": 1,
@@ -1435,6 +1461,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 9,
@@ -1490,6 +1517,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 7,
@@ -1545,6 +1573,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1594,6 +1623,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Dummy",
         "id": 15,
@@ -1649,6 +1679,7 @@
       "validation_mode": null
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 7,

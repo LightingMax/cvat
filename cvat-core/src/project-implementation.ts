@@ -27,6 +27,10 @@ export default function implementProject(Project: typeof ProjectClass): typeof P
                     assignee_id?: { id: number } | null;
                 };
 
+                if (typeof fields?.allowActionOverlaps === 'boolean') {
+                    projectData.allow_action_overlaps = fields.allowActionOverlaps;
+                }
+
                 const updatedLabels = fields?.labels ? getUpdatedLabels(this.labels, fields.labels) : [];
 
                 // TODO: update assignee via "fields" instead
@@ -77,6 +81,10 @@ export default function implementProject(Project: typeof ProjectClass): typeof P
                 name: this.name,
                 labels: this.labels.map((el) => el.toJSON()),
             };
+
+            if (typeof fields?.allowActionOverlaps === 'boolean') {
+                projectSpec.allow_action_overlaps = fields.allowActionOverlaps;
+            }
 
             if (this.bugTracker) {
                 projectSpec.bug_tracker = this.bugTracker;

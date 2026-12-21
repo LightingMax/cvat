@@ -840,6 +840,7 @@ class Project(DirtyFieldsMixin, TimestampedModel, AssignableModel, FileSystemRel
     )
 
     bug_tracker = models.CharField(max_length=2000, blank=True, default="")
+    allow_action_overlaps = models.BooleanField(default=True, db_default=True)
     status = models.CharField(
         max_length=32, choices=StatusChoice.choices(), default=StatusChoice.ANNOTATION
     )
@@ -969,6 +970,7 @@ class Task(DirtyFieldsMixin, TimestampedModel, AssignableModel, FileSystemRelate
         related_query_name="task",
     )
     bug_tracker = models.CharField(max_length=2000, blank=True, default="")
+    allow_action_overlaps = models.BooleanField(default=True, db_default=True)
     status = models.CharField(
         max_length=32, choices=StatusChoice.choices(), default=StatusChoice.ANNOTATION
     )
@@ -1092,6 +1094,12 @@ class Task(DirtyFieldsMixin, TimestampedModel, AssignableModel, FileSystemRelate
         return self.segment_set.aggregate(chunks_updated_date=models.Max("chunks_updated_date"))[
             "chunks_updated_date"
         ]
+
+    @property
+    def effective_allow_action_overlaps(self) -> bool:
+        if self.project_id is not None:
+            return self.project.allow_action_overlaps
+        return self.allow_action_overlaps
 
     @property
     def is_initialized(self) -> bool:
@@ -1421,6 +1429,40 @@ class Job(TimestampedModel, AssignableModel, FileSystemRelatedModel):
         task = self.segment.task
         project = task.project
         return project.get_labels(prefetch) if project else task.get_labels(prefetch)
+
+    def first_action_overlap_frame(self) -> int | None:
+        """Find the first coexistence of distinct video actions in this job."""
+        task = self.segment.task
+        if (
+            task.dimension != DimensionType.DIM_2D
+            or task.media_type != MediaType.IMAGE
+            or task.mode != TaskMode.INTERPOLATION
+            or task.effective_allow_action_overlaps
+        ):
+            return None
+
+        intervals = (
+            self.labeledinterval_set.filter(label__type=LabelType.INTERVAL)
+            .order_by("start")
+            .values_list("start", "stop", "label_id")
+        )
+        active_label, active_stop = None, 0
+        for start, stop, label_id in intervals.iterator():
+            if stop is None:
+                stop = self.segment.stop_frame + 1
+            if stop <= start:
+                continue
+
+            if start < active_stop:
+                if active_label != label_id:
+                    return start
+
+                # Intervals of the same label form one visible action on the timeline.
+                active_stop = max(active_stop, stop)
+            else:
+                active_label, active_stop = label_id, stop
+
+        return None
 
     class Meta:
         default_permissions = ()

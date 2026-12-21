@@ -4,6 +4,7 @@
   "previous": null,
   "results": [
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -43,6 +44,7 @@
       "url": "http://localhost:8080/api/jobs/65"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -82,6 +84,7 @@
       "url": "http://localhost:8080/api/jobs/64"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -129,6 +132,7 @@
       "url": "http://localhost:8080/api/jobs/63"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -176,6 +180,7 @@
       "url": "http://localhost:8080/api/jobs/62"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -223,6 +228,7 @@
       "url": "http://localhost:8080/api/jobs/61"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -270,6 +276,7 @@
       "url": "http://localhost:8080/api/jobs/60"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -317,6 +324,7 @@
       "url": "http://localhost:8080/api/jobs/59"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -356,6 +364,7 @@
       "url": "http://localhost:8080/api/jobs/58"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -395,6 +404,7 @@
       "url": "http://localhost:8080/api/jobs/57"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -434,6 +444,7 @@
       "url": "http://localhost:8080/api/jobs/56"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -473,6 +484,7 @@
       "url": "http://localhost:8080/api/jobs/55"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -512,6 +524,7 @@
       "url": "http://localhost:8080/api/jobs/54"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -559,6 +572,7 @@
       "url": "http://localhost:8080/api/jobs/53"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -606,6 +620,7 @@
       "url": "http://localhost:8080/api/jobs/52"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -653,6 +668,7 @@
       "url": "http://localhost:8080/api/jobs/51"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -700,6 +716,7 @@
       "url": "http://localhost:8080/api/jobs/50"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -747,6 +764,7 @@
       "url": "http://localhost:8080/api/jobs/49"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -794,6 +812,7 @@
       "url": "http://localhost:8080/api/jobs/48"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -841,6 +860,7 @@
       "url": "http://localhost:8080/api/jobs/47"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -888,6 +908,7 @@
       "url": "http://localhost:8080/api/jobs/46"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -935,6 +956,7 @@
       "url": "http://localhost:8080/api/jobs/45"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -982,6 +1004,7 @@
       "url": "http://localhost:8080/api/jobs/44"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1029,6 +1052,7 @@
       "url": "http://localhost:8080/api/jobs/43"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1076,6 +1100,7 @@
       "url": "http://localhost:8080/api/jobs/42"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1115,6 +1140,7 @@
       "url": "http://localhost:8080/api/jobs/41"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1154,6 +1180,7 @@
       "url": "http://localhost:8080/api/jobs/40"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1193,6 +1220,7 @@
       "url": "http://localhost:8080/api/jobs/39"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1232,6 +1260,7 @@
       "url": "http://localhost:8080/api/jobs/38"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1279,6 +1308,7 @@
       "url": "http://localhost:8080/api/jobs/37"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1326,6 +1356,7 @@
       "url": "http://localhost:8080/api/jobs/36"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1373,6 +1404,7 @@
       "url": "http://localhost:8080/api/jobs/35"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1420,6 +1452,7 @@
       "url": "http://localhost:8080/api/jobs/34"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1467,6 +1500,7 @@
       "url": "http://localhost:8080/api/jobs/33"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1506,6 +1540,7 @@
       "url": "http://localhost:8080/api/jobs/32"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1545,6 +1580,7 @@
       "url": "http://localhost:8080/api/jobs/31"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1584,6 +1620,7 @@
       "url": "http://localhost:8080/api/jobs/30"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1623,6 +1660,7 @@
       "url": "http://localhost:8080/api/jobs/29"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1662,6 +1700,7 @@
       "url": "http://localhost:8080/api/jobs/28"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1701,6 +1740,7 @@
       "url": "http://localhost:8080/api/jobs/27"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1748,6 +1788,7 @@
       "url": "http://localhost:8080/api/jobs/26"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1795,6 +1836,7 @@
       "url": "http://localhost:8080/api/jobs/25"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1842,6 +1884,7 @@
       "url": "http://localhost:8080/api/jobs/24"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1889,6 +1932,7 @@
       "url": "http://localhost:8080/api/jobs/23"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -1936,6 +1980,7 @@
       "url": "http://localhost:8080/api/jobs/22"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -1975,6 +2020,7 @@
       "url": "http://localhost:8080/api/jobs/21"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -2022,6 +2068,7 @@
       "url": "http://localhost:8080/api/jobs/19"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "https://bugtracker.localhost/task/12345",
@@ -2069,6 +2116,7 @@
       "url": "http://localhost:8080/api/jobs/18"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -2108,6 +2156,7 @@
       "url": "http://localhost:8080/api/jobs/17"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 7,
@@ -2161,6 +2210,7 @@
       "url": "http://localhost:8080/api/jobs/16"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -2200,6 +2250,7 @@
       "url": "http://localhost:8080/api/jobs/14"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -2239,6 +2290,7 @@
       "url": "http://localhost:8080/api/jobs/13"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -2278,6 +2330,7 @@
       "url": "http://localhost:8080/api/jobs/12"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 9,
@@ -2323,6 +2376,7 @@
       "url": "http://localhost:8080/api/jobs/11"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Admin",
         "id": 1,
@@ -2368,6 +2422,7 @@
       "url": "http://localhost:8080/api/jobs/10"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -2407,6 +2462,7 @@
       "url": "http://localhost:8080/api/jobs/9"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": null,
@@ -2446,6 +2502,7 @@
       "url": "http://localhost:8080/api/jobs/8"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 9,
@@ -2491,6 +2548,7 @@
       "url": "http://localhost:8080/api/jobs/7"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 6,

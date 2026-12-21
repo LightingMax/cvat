@@ -84,9 +84,13 @@ function AnnotationMenuComponent(props: Props): JSX.Element {
     }, [jobInstance]);
 
     const changeState = useCallback((state: JobState) => {
+        if (state === JobState.COMPLETED && !jobInstance.allowActionOverlaps) {
+            return dispatch(finishCurrentJobAsync(() => message.info('Job state updated', 2)));
+        }
         dispatch(updateJobAsync(jobInstance, { state })).then(() => {
             message.info('Job state updated', 2);
         });
+        return undefined;
     }, [jobInstance]);
 
     const changeJobState = useCallback((state: JobState) => () => {

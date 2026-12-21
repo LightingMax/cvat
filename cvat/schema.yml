@@ -9620,6 +9620,9 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        allow_action_overlaps:
+          type: boolean
+          readOnly: true
         project_name:
           type: string
           nullable: true
@@ -11245,6 +11248,8 @@ components:
         bug_tracker:
           type: string
           maxLength: 2000
+        allow_action_overlaps:
+          type: boolean
         target_storage:
           allOf:
           - $ref: '#/components/schemas/StorageRequest'
@@ -11552,6 +11557,8 @@ components:
         bug_tracker:
           type: string
           maxLength: 2000
+        allow_action_overlaps:
+          type: boolean
         labels:
           type: array
           items:
@@ -11737,6 +11744,9 @@ components:
         bug_tracker:
           type: string
           readOnly: true
+        allow_action_overlaps:
+          type: boolean
+          readOnly: true
         task_subsets:
           type: array
           items:
@@ -11813,6 +11823,8 @@ components:
         bug_tracker:
           type: string
           maxLength: 2000
+        allow_action_overlaps:
+          type: boolean
         target_storage:
           allOf:
           - $ref: '#/components/schemas/StorageRequest'
@@ -14284,6 +14296,9 @@ components:
         bug_tracker:
           type: string
           readOnly: true
+        allow_action_overlaps:
+          type: boolean
+          readOnly: true
         created_date:
           type: string
           format: date-time
@@ -14452,6 +14467,8 @@ components:
         bug_tracker:
           type: string
           maxLength: 2000
+        allow_action_overlaps:
+          type: boolean
         overlap:
           type: integer
           maximum: 2147483647

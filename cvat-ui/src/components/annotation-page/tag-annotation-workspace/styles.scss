@@ -170,6 +170,7 @@
 }
 
 .cvat-action-phase-toolbar,
+.cvat-action-phase-conflict-notice,
 .cvat-action-phase-details,
 .cvat-action-phase-details > div,
 .cvat-action-phase-details form {
@@ -187,6 +188,12 @@
     > .ant-typography:first-child {
         margin-right: $grid-unit-size;
     }
+}
+
+.cvat-action-phase-conflict-notice {
+    flex: none;
+    padding: 4px 0;
+    border-bottom: 1px solid $border-color-1;
 }
 
 .cvat-action-phase-coverage {
@@ -321,6 +328,28 @@
     }
 }
 
+.cvat-action-phase-conflict {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    z-index: 3;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background:
+        repeating-linear-gradient(45deg, transparent 0 3px, rgba(0, 0, 0, 55%) 3px 4px),
+        repeating-linear-gradient(-45deg, transparent 0 3px, rgba(255, 255, 255, 85%) 3px 4px),
+        rgba(0, 0, 0, 20%);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible,
+    &[aria-pressed='true'] {
+        outline: 2px solid $danger-icon-color;
+        outline-offset: -1px;
+    }
+}
+
 .cvat-action-phases .cvat-action-phase-segment {
     width: 100%;
     height: 100%;
@@ -416,6 +445,52 @@
     bottom: 0;
     width: 1px;
     background: $info-icon-color;
+}
+
+.cvat-action-phase-drag-guide,
+.cvat-action-phase-drag-frame {
+    position: absolute;
+    pointer-events: none;
+}
+
+.cvat-action-phase-drag-guide {
+    z-index: 4;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: $text-color-secondary;
+
+    &[data-snapped='true'] {
+        top: -2px;
+        bottom: -2px;
+        background: $info-icon-color;
+    }
+}
+
+.cvat-action-phase-drag-frame {
+    z-index: 5;
+    top: 50%;
+    margin-left: 5px;
+    padding: 1px 5px;
+    background: $background-color-1;
+    color: $text-color;
+    border: 1px solid $border-color-hover;
+    border-radius: 3px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    line-height: 16px;
+    white-space: nowrap;
+    transform: translateY(-50%);
+
+    &[data-align-left='true'] {
+        margin-left: -5px;
+        transform: translate(-100%, -50%);
+    }
+
+    small {
+        color: $text-color-secondary;
+        font-size: inherit;
+    }
 }
 
 .cvat-action-phase-seek {

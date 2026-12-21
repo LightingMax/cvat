@@ -148,10 +148,10 @@ export default function ProjectPageComponent(): JSX.Element {
 
     const onUpdateProject = useCallback((project: Project, fields?: Parameters<Project['save']>[0]) => {
         const promise = dispatch(updateProjectAsync(project, fields));
-        promise.then((updatedProject: Project) => {
+        return promise.then((updatedProject: Project) => {
             setProjectInstance(updatedProject);
+            return updatedProject;
         });
-        return promise;
     }, []);
 
     if (fechingProject || id in deletes) {

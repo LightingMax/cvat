@@ -20,6 +20,7 @@ export default class Project {
     public organizationId: number | null;
     public assignee: User | null;
     public bugTracker: string;
+    public readonly allowActionOverlaps: boolean;
     public sourceStorage: Storage;
     public targetStorage: Storage;
     public readonly status: ProjectStatus;
@@ -60,6 +61,7 @@ export default class Project {
             organization_id: undefined,
             owner: undefined,
             bug_tracker: undefined,
+            allow_action_overlaps: true,
             created_date: undefined,
             updated_date: undefined,
             task_subsets: undefined,
@@ -140,6 +142,9 @@ export default class Project {
                         }
                     },
                 },
+                allowActionOverlaps: {
+                    get: () => data.allow_action_overlaps,
+                },
                 bugTracker: {
                     get: () => data.bug_tracker,
                     set: (tracker) => {
@@ -204,7 +209,7 @@ export default class Project {
         return result;
     }
 
-    async save(fields?: { labels?: Label[] }): Promise<Project> {
+    async save(fields?: { labels?: Label[]; allowActionOverlaps?: boolean }): Promise<Project> {
         const result = await PluginRegistry.apiWrapper.call(this, Project.prototype.save, fields);
         return result;
     }

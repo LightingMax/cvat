@@ -4,6 +4,7 @@
   "previous": null,
   "results": [
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -44,6 +45,7 @@
       "url": "http://localhost:8080/api/projects/18"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -76,6 +78,7 @@
       "url": "http://localhost:8080/api/projects/17"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 10,
@@ -122,6 +125,7 @@
       "url": "http://localhost:8080/api/projects/16"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 5,
@@ -168,6 +172,7 @@
       "url": "http://localhost:8080/api/projects/15"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -211,6 +216,7 @@
       "url": "http://localhost:8080/api/projects/14"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -251,6 +257,7 @@
       "url": "http://localhost:8080/api/projects/13"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -291,6 +298,7 @@
       "url": "http://localhost:8080/api/projects/12"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -331,6 +339,7 @@
       "url": "http://localhost:8080/api/projects/11"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 8,
@@ -377,6 +386,7 @@
       "url": "http://localhost:8080/api/projects/10"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -417,6 +427,7 @@
       "url": "http://localhost:8080/api/projects/8"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "Worker",
         "id": 9,
@@ -463,6 +474,7 @@
       "url": "http://localhost:8080/api/projects/7"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 13,
@@ -509,6 +521,7 @@
       "url": "http://localhost:8080/api/projects/6"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -549,6 +562,7 @@
       "url": "http://localhost:8080/api/projects/5"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": null,
       "assignee_updated_date": null,
       "bug_tracker": "",
@@ -581,6 +595,7 @@
       "url": "http://localhost:8080/api/projects/4"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 19,
@@ -619,6 +634,7 @@
       "url": "http://localhost:8080/api/projects/3"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 3,
@@ -667,6 +683,7 @@
       "url": "http://localhost:8080/api/projects/2"
     },
     {
+      "allow_action_overlaps": true,
       "assignee": {
         "first_name": "User",
         "id": 20,

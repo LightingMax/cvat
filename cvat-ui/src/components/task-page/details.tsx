@@ -12,7 +12,7 @@ import Text from 'antd/lib/typography/Text';
 import Title from 'antd/lib/typography/Title';
 
 import {
-    User, getCore, Project, Task, FramesMetaData, CloudStorage,
+    User, getCore, Project, Task, FramesMetaData, CloudStorage, MediaType,
 } from 'cvat-core-wrapper';
 import AutomaticAnnotationProgress from 'components/tasks-page/automatic-annotation-progress';
 import MdGuideControl from 'components/md-guide/md-guide-control';
@@ -20,6 +20,7 @@ import Preview from 'components/common/preview';
 import { cancelInferenceAsync } from 'actions/models-actions';
 import { CombinedState, ActiveInference } from 'reducers';
 import { usePlugins } from 'utils/hooks';
+import ActionOverlapPolicy from 'components/common/action-overlap-policy';
 import UserSelector from './user-selector';
 import BugTrackerEditor from './bug-tracker-editor';
 import CloudStorageEditor from './cloud-storage-editor';
@@ -289,6 +290,13 @@ class DetailsComponent extends React.PureComponent<Props, State> {
                                 />
                             </Col>
                         </Row>
+                        {taskInstance.projectId === null && taskInstance.mediaType === MediaType.IMAGE &&
+                            taskInstance.mode === 'interpolation' && (
+                            <ActionOverlapPolicy
+                                allowOverlaps={taskInstance.allowActionOverlaps}
+                                onChange={(allowActionOverlaps) => onUpdateTask(taskInstance, { allowActionOverlaps })}
+                            />
+                        )}
                         {!taskInstance.projectId && this.renderLabelsEditor()}
                         {taskInstance.projectId && this.renderSubsetField()}
                     </Col>

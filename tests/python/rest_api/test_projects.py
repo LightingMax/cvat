@@ -49,6 +49,52 @@ from .utils import (
 
 
 @pytest.mark.usefixtures("restore_db_per_class")
+class TestActionOverlapPolicy:
+    def test_project_policy_is_shared_by_jobs(self, admin_user, jobs):
+        jobs_by_project = {}
+        for job in jobs:
+            if job["project_id"] is not None:
+                jobs_by_project.setdefault(job["project_id"], {})[job["task_id"]] = job["id"]
+
+        project_id, task_jobs = next(
+            (project_id, task_jobs)
+            for project_id, task_jobs in jobs_by_project.items()
+            if len(task_jobs) >= 2
+        )
+        project_endpoint = f"projects/{project_id}"
+        field = "allow_action_overlaps"
+        assert get_method(admin_user, project_endpoint).json()[field] is True
+
+        for allow_overlaps in (False, True):
+            response = patch_method(admin_user, project_endpoint, {field: allow_overlaps})
+            assert response.status_code == HTTPStatus.OK
+            assert response.json()[field] is allow_overlaps
+
+            for task_id, job_id in task_jobs.items():
+                task = get_method(admin_user, f"tasks/{task_id}").json()
+                job = get_method(admin_user, f"jobs/{job_id}").json()
+                assert task[field] is allow_overlaps
+                assert job[field] is allow_overlaps
+
+        task_id = next(iter(task_jobs))
+        response = patch_method(admin_user, f"tasks/{task_id}", {field: False})
+        assert response.status_code == HTTPStatus.BAD_REQUEST
+        assert field in response.json()
+
+    def test_standalone_task_policy_is_shared_by_its_jobs(self, admin_user, jobs):
+        job = next(job for job in jobs if job["project_id"] is None)
+        task_endpoint = f"tasks/{job['task_id']}"
+        job_endpoint = f"jobs/{job['id']}"
+        field = "allow_action_overlaps"
+        assert get_method(admin_user, job_endpoint).json()[field] is True
+
+        response = patch_method(admin_user, task_endpoint, {field: False})
+        assert response.status_code == HTTPStatus.OK
+        assert response.json()[field] is False
+        assert get_method(admin_user, job_endpoint).json()[field] is False
+
+
+@pytest.mark.usefixtures("restore_db_per_class")
 class TestGetProjects:
     def _find_project_by_user_org(self, user, projects, is_project_staff_flag, is_project_staff):
         for p in projects:

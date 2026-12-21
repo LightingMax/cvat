@@ -85,8 +85,37 @@ def check(base, video):
             assert len(result(api.get(url))["tags"]) == 2
             edit["submission"] = str(uuid4())
             assert api.patch(url, params={"action": "merge"}, json=edit).status_code == 409
+
+            task_url = f"{base}/api/tasks/{task}"
+            job_url = f"{base}/api/jobs/{job}"
+            result(
+                api.patch(
+                    task_url,
+                    json={"labels": [{"name": "conflict check [interval]", "type": "interval"}]},
+                )
+            )
+            labels = result(
+                api.get(f"{base}/api/labels", params={"job_id": job, "page_size": 100})
+            )["results"]
+            other_label = next(
+                label["id"] for label in labels if label["name"] == "conflict check [interval]"
+            )
+            conflict = result(
+                api.patch(
+                    url,
+                    params={"action": "create"},
+                    json={"intervals": [{"start": 3, "stop": 6, "label_id": other_label}]},
+                )
+            )["intervals"][0]
+            before = result(api.get(url))["intervals"]
+            result(api.patch(task_url, json={"allow_action_overlaps": False}))
+            assert result(api.get(url))["intervals"] == before
+            denied = api.patch(job_url, json={"state": "completed"})
+            assert denied.status_code == 400 and "frame 3" in denied.json()["state"][0]
+            result(api.patch(url, params={"action": "delete"}, json={"intervals": [conflict]}))
+            assert result(api.patch(job_url, json={"state": "completed"}))["state"] == "completed"
             print(
-                "Passed interval creation, tag coexistence, draft recovery, retry and stale revision checks."
+                "Passed interval creation, tag coexistence, drafts, revision checks, and Single Action completion."
             )
         finally:
             api.delete(f"{base}/api/tasks/{task}").raise_for_status()

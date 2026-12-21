@@ -818,6 +818,10 @@ export function implementTask(Task: typeof TaskClass): typeof TaskClass {
                     assignee_id?: { id: number } | null;
                 };
 
+                if (typeof fields?.allowActionOverlaps === 'boolean') {
+                    taskData.allow_action_overlaps = fields.allowActionOverlaps;
+                }
+
                 const updatedLabels = fields?.labels ? getUpdatedLabels(this.labels, fields.labels) : [];
 
                 // TODO: update assignee via "fields" instead
@@ -876,6 +880,10 @@ export function implementTask(Task: typeof TaskClass): typeof TaskClass {
                 name: this.name,
                 labels: this.labels.map((el) => el.toJSON()),
             };
+
+            if (typeof fields?.allowActionOverlaps === 'boolean') {
+                taskSpec.allow_action_overlaps = fields.allowActionOverlaps;
+            }
 
             if (typeof this.bugTracker !== 'undefined') {
                 taskSpec.bug_tracker = this.bugTracker;

@@ -1609,6 +1609,82 @@ class TestPatchJobAnnotations:
 
 @pytest.mark.usefixtures("restore_db_per_function")
 class TestPatchJob:
+    @pytest.mark.parametrize("project_scope", [False, True])
+    def test_single_action_blocks_completion_until_conflicts_are_resolved(
+        self, admin_user, jobs, project_scope
+    ):
+        job = next(
+            job
+            for job in jobs
+            if (job["project_id"] is not None) == project_scope
+            and job["type"] == "annotation"
+            and job["mode"] == "interpolation"
+            and job["dimension"] == "2d"
+            and job["stop_frame"] - job["start_frame"] >= 7
+        )
+        endpoint = f"jobs/{job['id']}"
+        annotations = f"{endpoint}/annotations"
+        scope = f"projects/{job['project_id']}" if project_scope else f"tasks/{job['task_id']}"
+        phase_names = ("Single action A", "Single action B")
+        response = patch_method(
+            admin_user,
+            scope,
+            {
+                "labels": [{"name": name, "type": "interval"} for name in phase_names],
+                "allow_action_overlaps": True,
+            },
+        )
+        assert response.status_code == HTTPStatus.OK
+        labels = get_method(admin_user, "labels", job_id=job["id"]).json()["results"]
+        by_name = {label["name"]: label["id"] for label in labels}
+        a, b = (by_name[name] for name in phase_names)
+        start = job["start_frame"]
+        response = patch_method(
+            admin_user,
+            annotations,
+            {
+                "intervals": [
+                    {"start": start, "stop": start + 5, "label_id": a},
+                    {"start": start + 1, "stop": start + 2, "label_id": a},
+                    {"start": start + 3, "stop": start + 4, "label_id": b},
+                    {"start": start + 5, "stop": start + 7, "label_id": b},
+                ],
+            },
+            action="create",
+        )
+        assert response.status_code == HTTPStatus.OK
+        assert patch_method(admin_user, endpoint, {"state": "completed"}).ok
+        assert patch_method(admin_user, endpoint, {"state": "in progress"}).ok
+
+        before = get_method(admin_user, annotations).json()
+        response = patch_method(admin_user, scope, {"allow_action_overlaps": False})
+        assert response.status_code == HTTPStatus.OK
+        assert get_method(admin_user, annotations).json() == before
+        assert patch_method(admin_user, endpoint, {"stage": "validation"}).ok
+        failed = patch_method(admin_user, endpoint, {"state": "completed"})
+        assert failed.status_code == HTTPStatus.BAD_REQUEST
+        assert f"frame {start + 3}" in failed.json()["state"][0]
+        assert get_method(admin_user, endpoint).json()["state"] != "completed"
+
+        conflict = next(
+            i for i in before["intervals"] if i["start"] == start + 3 and i["label_id"] == b
+        )
+        updated_conflict = dict(conflict, start=start + 2)
+        response = patch_method(
+            admin_user, annotations, {"intervals": [updated_conflict]}, action="update"
+        )
+        assert response.status_code == HTTPStatus.OK
+        updated_conflict = response.json()["intervals"][0]
+        failed = patch_method(admin_user, endpoint, {"state": "completed"})
+        assert failed.status_code == HTTPStatus.BAD_REQUEST
+        response = patch_method(
+            admin_user, annotations, {"intervals": [updated_conflict]}, action="delete"
+        )
+        assert response.status_code == HTTPStatus.OK
+        response = patch_method(admin_user, endpoint, {"state": "completed"})
+        assert response.status_code == HTTPStatus.OK
+        assert response.json()["state"] == "completed"
+
     @pytest.fixture(scope="class")
     def find_task_staff_user(self, is_task_staff):
         def find(jobs, users, is_staff):

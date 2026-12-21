@@ -64,6 +64,7 @@ interface SerializedStorage {
 }
 
 export interface SerializedProject {
+    allow_action_overlaps?: boolean;
     assignee: SerializedUser | null;
     id: number;
     bug_tracker: string;
@@ -83,6 +84,7 @@ export interface SerializedProject {
 }
 
 export interface SerializedTask {
+    allow_action_overlaps?: boolean;
     assignee: SerializedUser | null;
     bug_tracker: string;
     created_date: string;
@@ -122,6 +124,7 @@ export interface SerializedTask {
 }
 
 export interface SerializedJob {
+    allow_action_overlaps?: boolean;
     assignee: SerializedUser | null;
     bug_tracker: string;
     data_chunk_size: number | null;

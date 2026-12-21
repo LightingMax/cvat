@@ -1186,12 +1186,12 @@ class TaskViewSet(
         if self.action == "list":
             perm = TaskPermission.create_scope_list(self.request)
             queryset = perm.filter(queryset)
-            queryset = queryset.select_related("assignee", "owner")
+            queryset = queryset.select_related("assignee", "owner", "project")
             # with_job_summary() is optimized in the serializer
         elif self.action == "validation_layout":
             queryset = Task.objects.select_related("data", "data__validation_layout")
         elif self.action not in ("metadata", "annotations"):
-            queryset = queryset.select_related("data")
+            queryset = queryset.select_related("data", "project")
 
             if self.action in ("create", "retrieve", "update", "partial_update", "destroy"):
                 queryset = queryset.select_related(

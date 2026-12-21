@@ -9,13 +9,14 @@ import { Row, Col } from 'antd/lib/grid';
 import Title from 'antd/lib/typography/Title';
 import Text from 'antd/lib/typography/Text';
 
-import { getCore, Project } from 'cvat-core-wrapper';
+import { DimensionType, getCore, Project } from 'cvat-core-wrapper';
 import LabelsEditor from 'components/labels-editor/labels-editor';
 import BugTrackerEditor from 'components/task-page/bug-tracker-editor';
 import UserSelector from 'components/task-page/user-selector';
 import MdGuideControl from 'components/md-guide/md-guide-control';
 import { CombinedState } from 'reducers';
 import { usePlugins } from 'utils/hooks';
+import ActionOverlapPolicy from 'components/common/action-overlap-policy';
 
 const core = getCore();
 
@@ -27,6 +28,8 @@ interface DetailsComponentProps {
 export default function DetailsComponent(props: DetailsComponentProps): JSX.Element {
     const { project, onUpdateProject } = props;
     const [projectName, setProjectName] = useState(project.name);
+    const supportsActionOverlaps = project.dimension !== DimensionType.DIMENSION_1D &&
+        project.dimension !== DimensionType.DIMENSION_3D;
     const extras = usePlugins(
         (state: CombinedState) => state.plugins.components.projectPage.details.topBar.extras,
         props,
@@ -85,6 +88,12 @@ export default function DetailsComponent(props: DetailsComponentProps): JSX.Elem
                     />
                 </Col>
             </Row>
+            {supportsActionOverlaps && (
+                <ActionOverlapPolicy
+                    allowOverlaps={project.allowActionOverlaps}
+                    onChange={(allowActionOverlaps) => onUpdateProject(project, { allowActionOverlaps })}
+                />
+            )}
             <LabelsEditor
                 labels={project.labels.map((label) => label.toJSON())}
                 onSubmit={(labels: any[]): Promise<Project> => (
