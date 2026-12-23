@@ -50,6 +50,15 @@ jobs:
           fi
           ffmpeg -v error -f lavfi -i color=blue:size=640x360:rate=30 -frames:v 180 -pix_fmt yuv420p "$RUNNER_TEMP/test.mp4"
           "$RUNNER_TEMP/minus-test/bin/python" components/cvat-minus/check_release.py --base http://localhost:8091 --video "$RUNNER_TEMP/test.mp4"
+      - name: Verify all Compose workers are running
+        run: |
+          mapfile -t workers < <(./minus config --services | awk '/^cvat_worker_/')
+          test "${#workers[@]}" -gt 0
+          ./minus up -d --no-build --pull missing "${workers[@]}"
+          running=$(./minus ps --status running --services)
+          for worker in "${workers[@]}"; do
+            grep -Fxq "$worker" <<< "$running"
+          done
       - name: Publish the verified image pair
         if: github.repository == 'LightingMax/cvat' && github.ref == 'refs/heads/minus' && github.event_name != 'pull_request'
         env:
