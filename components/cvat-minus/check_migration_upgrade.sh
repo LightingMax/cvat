@@ -23,11 +23,17 @@ WHERE attrelid IN ('engine_project'::regclass, 'engine_task'::regclass)
 AND attname = 'allow_action_overlaps' AND NOT attisdropped ORDER BY attrelid"
 columns=$(sql "$policy_columns")
 test "$(printf '%s\n' "$columns" | wc -l)" -eq 2
-manage migrate engine 0112_merge_minus_calibration
+manage migrate engine 0111_relatedfile_calibration_matrices
+test "$(sql "SELECT count(*) FROM information_schema.columns
+WHERE table_name = 'engine_issue' AND column_name = 'metadata'")" = 0
+test "$(sql "SELECT count(*) FROM django_migrations WHERE app = 'engine'
+AND name IN ('0112_issue_metadata', '0113_fix_gt_validation_frame_indices')")" = 0
 test "$(sql "$policy_columns")" = "$columns"
+manage migrate engine 0113_add_action_overlap_policy
 manage migrate engine 0114_merge_minus_gt_validation
 test "$(sql "$policy_columns")" = "$columns"
 test "$(sql "SELECT 'engine_annotationmergesubmission'::regclass::oid")" = "$receipt_oid"
+sql 'SELECT metadata FROM engine_issue LIMIT 0'
 
 # Recreate the earlier Single Action schema and migration record on a separate database.
 db=minus_ci_legacy_policy
