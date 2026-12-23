@@ -1770,6 +1770,18 @@ export default class Collection {
     }
 
     public saveStates(states: AnnotationState[]): void {
+        this.applyStateUpdates(states, MaskShape.prototype.save);
+    }
+
+    public moveStates(states: ObjectState[]): void {
+        checkObjectType('states', states, null, { cls: Array, name: 'Array' });
+        if (states.some((state) => !(state instanceof ObjectState) || state.objectType === ObjectType.TAG)) {
+            throw new ArgumentError('Only annotation states for shapes and tracks can be moved');
+        }
+        this.applyStateUpdates(states, MaskShape.prototype.move);
+    }
+
+    private applyStateUpdates(states: AnnotationState[], saveMask: MaskShape['save']): void {
         checkObjectType('states', states, null, { cls: Array, name: 'Array' });
         if (!states.length) {
             return;
@@ -1797,6 +1809,8 @@ export default class Collection {
 
                 if (state instanceof AudioIntervalState && object instanceof AudioInterval) {
                     object.save(state);
+                } else if (state instanceof ObjectState && object instanceof MaskShape) {
+                    saveMask.call(object, state.frame, state);
                 } else if (
                     state instanceof ObjectState &&
                     (object instanceof Shape || object instanceof Track || object instanceof Tag)
